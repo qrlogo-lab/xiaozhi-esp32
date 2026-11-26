@@ -7,6 +7,7 @@
 #include <esp_err.h>
 #include <esp_heap_caps.h>
 #include <esp_log.h>
+#include <esp_app_desc.h>
 #include <esp_lvgl_port.h>
 #include <esp_psram.h>
 #include <material_symbols.h>
@@ -359,6 +360,10 @@ LcdDisplay::~LcdDisplay() {
     if (status_bar_ != nullptr) {
         lv_obj_del(status_bar_);
     }
+    if (build_label_ != nullptr) {
+        lv_obj_del(build_label_);
+        build_label_ = nullptr;
+    }
     if (top_bar_ != nullptr) {
         lv_obj_del(top_bar_);
     }
@@ -508,6 +513,18 @@ void LcdDisplay::SetupUI() {
     lv_obj_set_style_text_align(status_label_, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_color(status_label_, lvgl_theme->text_color(), 0);
     lv_label_set_text(status_label_, Lang::Strings::INITIALIZING);
+
+    // POKIBOT_BADGE: версия слева внизу, видно без компьютера
+    build_label_ = lv_label_create(screen);
+    {
+        const esp_app_desc_t* d = esp_app_get_description();
+        static std::string badge = std::string("v") + d->version + " [" + d->date + "]";
+        lv_label_set_text(build_label_, badge.c_str());
+    }
+    lv_obj_set_style_text_font(build_label_, lvgl_theme->text_font(), 0);
+    lv_obj_set_style_text_color(build_label_, lvgl_theme->text_color(), 0);
+    lv_obj_set_style_text_opa(build_label_, LV_OPA_50, 0);
+    lv_obj_align(build_label_, LV_ALIGN_BOTTOM_LEFT, lvgl_theme->spacing(2), -lvgl_theme->spacing(1));
     lv_obj_align(status_label_, LV_ALIGN_CENTER, 0, 0);
 
     /* Content - Chat area */

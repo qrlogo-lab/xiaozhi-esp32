@@ -18,6 +18,7 @@ protected:
 
     lv_draw_buf_t draw_buf_;
     lv_obj_t* top_bar_ = nullptr;
+    lv_obj_t* build_label_ = nullptr;  // POKIBOT_BADGE: версия и дата сборки
     lv_obj_t* status_bar_ = nullptr;
     lv_obj_t* content_ = nullptr;
     lv_obj_t* container_ = nullptr;
