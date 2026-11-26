@@ -35,7 +35,7 @@ jobs:
       image: espressif/idf:release-v6.1
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
 
       - name: Build
         shell: bash
@@ -66,7 +66,7 @@ jobs:
           fi
 
       - name: Upload firmware
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: pokibot-${{ env.VARIANT }}-${{ github.run_number }}
           path: |
