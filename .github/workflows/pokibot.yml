@@ -71,10 +71,10 @@ jobs:
           name: pokibot-${{ env.VARIANT }}-${{ github.run_number }}
           path: |
             build/merged-binary.bin
-            build/xiaozhi.bin
+            build/*.bin
             build/bootloader/bootloader.bin
             build/partition_table/partition-table.bin
             build/xiaozhi.elf
-            build/sdkconfig
+            sdkconfig
             releases/*.zip
           if-no-files-found: error
