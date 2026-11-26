@@ -1,0 +1,80 @@
+name: Pokibot firmware
+
+# Сборка прошивки под конкретную плату: nologo/xingzhi-cube-1.54tft-wifi
+# (ESP32-S3, 16 МБ flash N16R8). Артефакт: merged-binary.bin для esptool.
+
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: "Язык прошивки"
+        default: ru-RU
+        required: false
+      wake_word:
+        description: "Модель wake word (disabled = выключить)"
+        default: hiesp
+        required: false
+  push:
+    branches:
+      - "pokibot/*"
+    paths-ignore:
+      - "**.md"
+
+permissions:
+  contents: read
+
+env:
+  BOARD: nologo/xingzhi-cube-1.54tft-wifi
+  VARIANT: xingzhi-cube-1.54tft-wifi
+
+jobs:
+  build:
+    name: Build ${{ env.VARIANT }}
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          python scripts/build.py "$BOARD" \
+            --name "$VARIANT" \
+            --language "${{ inputs.language || 'ru-RU' }}" \
+            --wake-word "${{ inputs.wake_word || 'hiesp' }}" \
+            --zip
+
+      - name: Report sizes
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          SLOT=$((0x3f0000))
+          APP=$(stat -c%s build/xiaozhi.bin)
+          MERGED=$(stat -c%s build/merged-binary.bin)
+          echo "app.bin:      $APP байт ($(awk "BEGIN{printf \"%.2f\", $APP/1048576}") МБ)"
+          echo "merged:       $MERGED байт ($(awk "BEGIN{printf \"%.2f\", $MERGED/1048576}") МБ)"
+          echo "слот OTA:     $SLOT байт (3.94 МБ), запас $(awk "BEGIN{printf \"%.2f\", ($SLOT-$APP)/1048576}") МБ"
+          echo "### Прошивка $VARIANT (${{ inputs.language || 'ru-RU' }})" >> "$GITHUB_STEP_SUMMARY"
+          echo "- app.bin: **$(awk "BEGIN{printf \"%.2f\", $APP/1048576}") МБ** из 3.94 МБ слота" >> "$GITHUB_STEP_SUMMARY"
+          echo "- merged-binary.bin: $(awk "BEGIN{printf \"%.2f\", $MERGED/1048576}") МБ" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$APP" -gt "$SLOT" ]; then
+            echo "::error::Образ $APP байт не влезает в слот $SLOT"
+            exit 1
+          fi
+
+      - name: Upload firmware
+        uses: actions/upload-artifact@v7
+        with:
+          name: pokibot-${{ env.VARIANT }}-${{ github.run_number }}
+          path: |
+            build/merged-binary.bin
+            build/xiaozhi.bin
+            build/bootloader/bootloader.bin
+            build/partition_table/partition-table.bin
+            build/xiaozhi.elf
+            build/sdkconfig
+            releases/*.zip
+          if-no-files-found: error
